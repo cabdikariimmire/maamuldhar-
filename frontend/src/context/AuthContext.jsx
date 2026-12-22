@@ -85,6 +85,22 @@ export function AuthProvider({ children }) {
     return data;
   };
 
+  const register = async (payload) => {
+    const data = await apiFetch('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    localStorage.setItem('token', data.token);
+    setUser(data.user);
+    setTenant(data.tenant);
+    setSubscription(data.subscription || null);
+    setIsSubscriptionActive(
+      data.is_subscription_active !== undefined ? data.is_subscription_active : true
+    );
+    setBranches(data.branches || []);
+    return data;
+  };
+
   const logout = () => {
     setToken(null);
     setUser(null);
@@ -109,6 +125,7 @@ export function AuthProvider({ children }) {
         toggleLang,
         t,
         login,
+        register,
         logout,
         refreshMe,
         theme,

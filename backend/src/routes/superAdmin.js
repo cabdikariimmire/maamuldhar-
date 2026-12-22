@@ -6,6 +6,7 @@ const Customer = require('../models/Customer');
 const Order = require('../models/Order');
 const PlatformBilling = require('../models/PlatformBilling');
 const SupportProblem = require('../models/SupportProblem');
+const ShopAnnouncement = require('../models/ShopAnnouncement');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { toDecimal, fromDecimal } = require('../utils/decimal');
 const { recordAudit } = require('../utils/audit');
@@ -728,6 +729,50 @@ router.post('/whatsapp/test', async (req, res, next) => {
       'TailorFlow SaaS: WhatsApp connection test successful! OTP delivery is ready.';
     const result = await whatsappService.sendTextMessage(phone.trim(), text);
     res.json({ ok: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Super Admin Top System Announcements (for all shops or a specific shop)
+router.get('/announcements', async (req, res, next) => {
+  try {
+    const list = await ShopAnnouncement.find()
+      .populate('tenant_id', 'name')
+      .sort({ created_at: -1 })
+      .limit(30)
+      .lean();
+    res.json(list);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/announcements', async (req, res, next) => {
+  try {
+    const { tenant_id, title, message, tone } = req.body;
+    if (!message || !message.trim()) {
+      return res.status(400).json({ message: 'Message text is required' });
+    }
+    const created = await ShopAnnouncement.create({
+      tenant_id: tenant_id || null,
+      title: (title || '').trim(),
+      message: message.trim(),
+      tone: ['info', 'warning', 'success'].includes(tone) ? tone : 'info',
+      is_active: true,
+      created_by: req.user._id,
+    });
+    const populated = await ShopAnnouncement.findById(created._id).populate('tenant_id', 'name').lean();
+    res.status(201).json(populated);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/announcements/:id', async (req, res, next) => {
+  try {
+    await ShopAnnouncement.findByIdAndDelete(req.params.id);
+    res.json({ deleted: true });
   } catch (err) {
     next(err);
   }

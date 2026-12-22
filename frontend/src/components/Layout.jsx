@@ -48,6 +48,8 @@ export default function Layout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [unresolvedProblems, setUnresolvedProblems] = useState(0);
   const [billingNotices, setBillingNotices] = useState([]);
+  const [announcements, setAnnouncements] = useState([]);
+  const [dismissedAnnIds, setDismissedAnnIds] = useState({});
   const [installPrompt, setInstallPrompt] = useState(null);
   const isSuperAdmin = user?.role === 'super_admin';
   const isTailor = user?.role === 'tailor';
@@ -87,10 +89,15 @@ export default function Layout() {
           )
         )
         .catch(() => {});
-    } else if (isShopOwner) {
-      apiFetch('/support/billing-notices')
-        .then((res) => setBillingNotices(Array.isArray(res) ? res : []))
+    } else {
+      apiFetch('/support/announcements')
+        .then((res) => setAnnouncements(Array.isArray(res) ? res : []))
         .catch(() => {});
+      if (isShopOwner) {
+        apiFetch('/support/billing-notices')
+          .then((res) => setBillingNotices(Array.isArray(res) ? res : []))
+          .catch(() => {});
+      }
     }
   }, [isSuperAdmin, isShopOwner, location.pathname]);
 
@@ -452,6 +459,40 @@ export default function Layout() {
             </span>
           </div>
         )}
+
+        {/* Super Admin Top Broadcast Messages for Shops */}
+        {!isSuperAdmin &&
+          announcements
+            .filter((a) => !dismissedAnnIds[a._id])
+            .map((a) => {
+              const toneCls =
+                a.tone === 'warning'
+                  ? 'from-amber-50 to-orange-50 border-amber-300 text-amber-950'
+                  : a.tone === 'success'
+                  ? 'from-emerald-50 to-teal-50 border-emerald-300 text-emerald-950'
+                  : 'from-indigo-50 to-sky-50 border-indigo-200 text-indigo-950';
+              return (
+                <div
+                  key={a._id}
+                  className={`mx-3.5 sm:mx-6 lg:mx-8 mt-3 rounded-2xl bg-gradient-to-r border px-4 py-3 flex items-start justify-between gap-3 text-xs sm:text-sm shadow-2xs ${toneCls}`}
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <Bell className="w-4 h-4 shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      {a.title && <p className="font-extrabold">{a.title}</p>}
+                      <p className="text-xs leading-relaxed opacity-90">{a.message}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setDismissedAnnIds((p) => ({ ...p, [a._id]: true }))}
+                    className="p-1 rounded-lg hover:bg-black/5 cursor-pointer shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              );
+            })}
 
         {/* Billing Payment Due Notification Banner (Shop Owner) */}
         {isShopOwner && billingNotices.length > 0 && (

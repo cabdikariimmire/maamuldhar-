@@ -1,11 +1,28 @@
 const express = require('express');
 const SupportProblem = require('../models/SupportProblem');
 const PlatformBilling = require('../models/PlatformBilling');
+const ShopAnnouncement = require('../models/ShopAnnouncement');
 const { authenticate, requireTenantContext, requireRole } = require('../middleware/auth');
 const { fromDecimal } = require('../utils/decimal');
 const { recordAudit } = require('../utils/audit');
 
 const router = express.Router();
+
+// Allow all shop users (owner, manager, tailor, etc.) to see active Super Admin announcements
+router.get('/announcements', authenticate, requireTenantContext, async (req, res, next) => {
+  try {
+    const items = await ShopAnnouncement.find({
+      is_active: true,
+      $or: [{ tenant_id: null }, { tenant_id: req.tenant._id }],
+    })
+      .sort({ created_at: -1 })
+      .limit(5)
+      .lean();
+    res.json(items);
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Allow shop owners to view billing notices and report problems even if shop is suspended
 router.use(authenticate, requireTenantContext, requireRole('shop_owner'));

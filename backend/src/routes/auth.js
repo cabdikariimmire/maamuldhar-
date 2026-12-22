@@ -7,6 +7,7 @@ const Tenant = require('../models/Tenant');
 const Branch = require('../models/Branch');
 const { authenticate, JWT_SECRET } = require('../middleware/auth');
 const whatsappService = require('../services/whatsapp');
+const { seedDefaultGarmentsForTenant } = require('../seed/defaultGarments');
 
 const router = express.Router();
 
@@ -118,6 +119,71 @@ router.post('/login', async (req, res, next) => {
 
     const ctx = await buildAuthContext(userDoc);
     res.json({ token, ...ctx });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Public Shop Owner Self-Registration
+router.post('/register', async (req, res, next) => {
+  try {
+    const { shop_name, name, email, phone, password } = req.body;
+    const cleanName = (name || '').trim();
+    const cleanEmail = (email || '').trim().toLowerCase();
+    const cleanPhone = (phone || '').trim();
+    const cleanShop = (shop_name || `${cleanName}'s Tailor Shop`).trim();
+
+    if (!cleanName || !cleanEmail || !password) {
+      return res.status(400).json({ message: 'Full name, email, and password are required' });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    }
+
+    const existing = await User.findOne({
+      $or: [{ email: cleanEmail }, { username: cleanEmail }],
+    });
+    if (existing) {
+      return res.status(409).json({ message: 'An account with this email already exists' });
+    }
+
+    const tenant = await Tenant.create({
+      name: cleanShop,
+      owner_name: cleanName,
+      owner_phone: cleanPhone,
+      email: cleanEmail,
+      status: 'active',
+    });
+
+    await Branch.create({
+      tenant_id: tenant._id,
+      name: 'Main Branch',
+      phone: cleanPhone,
+      is_main: true,
+    });
+
+    const userDoc = await User.create({
+      tenant_id: tenant._id,
+      branch_id: null,
+      name: cleanName,
+      username: cleanEmail,
+      email: cleanEmail,
+      phone: cleanPhone,
+      password_hash: await User.hashPassword(password),
+      role: 'shop_owner',
+      is_active: true,
+    });
+
+    await seedDefaultGarmentsForTenant(tenant._id);
+
+    const token = jwt.sign(
+      { userId: userDoc._id.toString(), role: userDoc.role },
+      JWT_SECRET(),
+      { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+    );
+
+    const ctx = await buildAuthContext(userDoc);
+    res.status(201).json({ token, ...ctx });
   } catch (err) {
     next(err);
   }

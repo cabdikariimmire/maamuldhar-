@@ -22,6 +22,14 @@ export default function SuperAdminNotificationsPage() {
   const [billingStatusFilter, setBillingStatusFilter] = useState('all'); // 'all' | 'unpaid' | 'paid'
   const [billingList, setBillingList] = useState([]);
   const [problems, setProblems] = useState([]);
+  const [announcements, setAnnouncements] = useState([]);
+  const [annForm, setAnnForm] = useState({
+    tenant_id: '',
+    title: '',
+    message: '',
+    tone: 'info',
+  });
+  const [sendingAnn, setSendingAnn] = useState(false);
   const [problemFilter, setProblemFilter] = useState('all');
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -63,14 +71,16 @@ export default function SuperAdminNotificationsPage() {
   const loadAll = async (month = selectedMonth) => {
     setError('');
     try {
-      const [tList, bList, pList] = await Promise.all([
+      const [tList, bList, pList, aList] = await Promise.all([
         apiFetch('/super-admin/tenants'),
         apiFetch(`/super-admin/billing?month=${encodeURIComponent(month)}`),
         apiFetch('/super-admin/problems'),
+        apiFetch('/super-admin/announcements').catch(() => []),
       ]);
       setTenants(tList);
       setBillingList(bList);
       setProblems(pList);
+      setAnnouncements(Array.isArray(aList) ? aList : []);
       if (tList.length > 0 && !problemForm.tenant_id) {
         setProblemForm((prev) => ({ ...prev, tenant_id: tList[0]._id }));
       }
@@ -191,6 +201,42 @@ export default function SuperAdminNotificationsPage() {
     }
   };
 
+  const handleSendAnnouncement = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccessMsg('');
+    setSendingAnn(true);
+    try {
+      await apiFetch('/super-admin/announcements', {
+        method: 'POST',
+        body: JSON.stringify({
+          tenant_id: annForm.tenant_id || null,
+          title: annForm.title,
+          message: annForm.message,
+          tone: annForm.tone,
+        }),
+      });
+      setAnnForm({ tenant_id: '', title: '', message: '', tone: 'info' });
+      setSuccessMsg(
+        isSo ? 'Fariinta waxaa loo diray dukaamada!' : 'Announcement sent to shops!'
+      );
+      loadAll(selectedMonth);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSendingAnn(false);
+    }
+  };
+
+  const handleDeleteAnnouncement = async (id) => {
+    try {
+      await apiFetch(`/super-admin/announcements/${id}`, { method: 'DELETE' });
+      loadAll(selectedMonth);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const paidRecords = billingList.filter((b) => b.status === 'paid');
   const unpaidRecords = billingList.filter((b) => b.status !== 'paid');
   const totalPaidUSD = paidRecords.reduce((sum, b) => sum + (Number(b.amount_usd) || 0), 0);
@@ -249,8 +295,142 @@ export default function SuperAdminNotificationsPage() {
               </span>
             )}
           </button>
+          <button
+            onClick={() => setActiveTab('announcements')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+              activeTab === 'announcements'
+                ? 'bg-white text-indigo-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <BellRing className="w-3.5 h-3.5" />
+            {isSo ? 'Fariimaha Dukaamada' : 'Shop Messages'}
+          </button>
         </div>
       </div>
+
+      {activeTab === 'announcements' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <form
+            onSubmit={handleSendAnnouncement}
+            className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-xs"
+          >
+            <div>
+              <h3 className="font-bold text-slate-900 text-base">
+                {isSo ? 'U Dir Fariin Dukaamada (Kor ka Muuqata)' : 'Send Top System Message to Shops'}
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {isSo
+                  ? 'Fariintan waxay si toos ah uga soo muuqanaysaa kore ee shaashadda dukaamada.'
+                  : 'This message appears at the top of the shop dashboard/screen.'}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  {isSo ? 'Dukaanka' : 'Target Shop'}
+                </label>
+                <select
+                  value={annForm.tenant_id}
+                  onChange={(e) => setAnnForm({ ...annForm, tenant_id: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50"
+                >
+                  <option value="">{isSo ? 'Dhammaan Dukaamada' : 'All Shops'}</option>
+                  {tenants.map((tn) => (
+                    <option key={tn._id} value={tn._id}>
+                      {tn.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  {isSo ? 'Nooca Fariinta' : 'Message Style'}
+                </label>
+                <select
+                  value={annForm.tone}
+                  onChange={(e) => setAnnForm({ ...annForm, tone: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50"
+                >
+                  <option value="info">{isSo ? 'Ogeysiin (Buluug)' : 'Info (Blue)'}</option>
+                  <option value="warning">{isSo ? 'Digniin (Jaalle)' : 'Warning (Amber)'}</option>
+                  <option value="success">{isSo ? 'Guul / Wanaagsan (Cagaar)' : 'Success (Green)'}</option>
+                </select>
+              </div>
+            </div>
+
+            <input
+              value={annForm.title}
+              onChange={(e) => setAnnForm({ ...annForm, title: e.target.value })}
+              placeholder={isSo ? 'Cinwaanka fariinta (ikhtiyaari)' : 'Message title (optional)'}
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"
+            />
+
+            <textarea
+              required
+              rows={3}
+              value={annForm.message}
+              onChange={(e) => setAnnForm({ ...annForm, message: e.target.value })}
+              placeholder={isSo ? 'Qor fariinta aad u dirayso dukaamada...' : 'Write your announcement message...'}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"
+            />
+
+            <button
+              type="submit"
+              disabled={sendingAnn}
+              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-50"
+            >
+              {sendingAnn
+                ? '...'
+                : isSo
+                ? 'U Dir Dukaamada Hadda'
+                : 'Send Message to Shops'}
+            </button>
+          </form>
+
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-xs">
+            <h3 className="font-bold text-slate-900 text-base">
+              {isSo ? 'Fariimaha Hadda Socda' : 'Active Shop Messages'} ({announcements.length})
+            </h3>
+            {announcements.length === 0 ? (
+              <p className="text-xs text-slate-400 py-8 text-center">
+                {isSo ? 'Weli fariin lama dirin.' : 'No announcements sent yet.'}
+              </p>
+            ) : (
+              <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+                {announcements.map((a) => (
+                  <div
+                    key={a._id}
+                    className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold">
+                          {a.tenant_id?.name || (isSo ? 'Dhammaan Dukaamada' : 'All Shops')}
+                        </span>
+                        {a.title && <span className="font-bold text-xs text-slate-900">{a.title}</span>}
+                      </div>
+                      <p className="text-xs text-slate-700 mt-1">{a.message}</p>
+                      <p className="text-[10px] text-slate-400 mt-1">
+                        {new Date(a.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAnnouncement(a._id)}
+                      className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer shrink-0"
+                      title={isSo ? 'Tirtir' : 'Delete'}
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
