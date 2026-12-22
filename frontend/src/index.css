@@ -90,6 +90,14 @@
     border-color: #1f9a8f;
     box-shadow: 0 0 0 4px rgba(31, 154, 143, 0.15);
   }
+  input.clean-field-input,
+  input.clean-field-input:focus {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+  }
   input.login-pill-input {
     border-radius: 9999px !important;
     border: 1px solid #8f9a94 !important;

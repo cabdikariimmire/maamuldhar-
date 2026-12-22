@@ -184,9 +184,9 @@ export default function LoginPage() {
   };
 
   const inputWrap =
-    'flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#EEF1F0] border border-transparent focus-within:border-[#2F6F5E] focus-within:bg-white transition-all';
+    'flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-[#EEF1F0] border border-transparent focus-within:border-[#2F6F5E] focus-within:bg-white transition-all';
   const inputCls =
-    'w-full bg-transparent text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none';
+    'clean-field-input w-full bg-transparent text-sm sm:text-base text-slate-800 placeholder:text-slate-400 focus:outline-none';
 
   return (
     <div className="min-h-screen w-full bg-[#EFF6F4] flex flex-col items-center justify-center p-4 relative">
@@ -203,7 +203,7 @@ export default function LoginPage() {
       </button>
 
       {/* Main Clean Card */}
-      <div className="w-full max-w-[380px] bg-white rounded-[30px] shadow-[0_20px_50px_rgba(15,40,34,0.10)] overflow-hidden border border-slate-100">
+      <div className="w-full max-w-[420px] bg-white rounded-[30px] shadow-[0_20px_50px_rgba(15,40,34,0.10)] overflow-hidden border border-slate-100">
         {mode === 'login' ? (
           <>
             {/* Curved Fabric Header (instead of leaves) */}
@@ -307,7 +307,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3 rounded-full bg-[#2F6F5E] hover:bg-[#25594B] text-white text-sm font-bold shadow-md shadow-[#2F6F5E]/25 disabled:opacity-60 cursor-pointer transition-all"
+                className="w-full py-3.5 rounded-full bg-[#2F6F5E] hover:bg-[#25594B] text-white text-sm sm:text-base font-bold shadow-md shadow-[#2F6F5E]/25 disabled:opacity-60 cursor-pointer transition-all"
               >
                 {submitting ? '...' : isSo ? 'Soo Gal' : 'Login'}
               </button>

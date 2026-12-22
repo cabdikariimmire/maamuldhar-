@@ -51,13 +51,13 @@ export default function ReportsPage() {
     { id: 'custom', label: isSo ? 'Gaar ah' : 'Custom' },
   ];
   const REPORT_TABS = [
-    { id: 'financial', label: isSo ? 'Maaliyadda' : 'Financial', icon: BarChart3 },
-    { id: 'orders', label: isSo ? 'Dalabaadka' : 'Orders', icon: Scissors },
-    { id: 'fabrics', label: isSo ? 'Dharka & Iibka' : 'Fabrics & Sales', icon: Layers },
-    { id: 'customers', label: isSo ? 'Macaamiisha' : 'Customers', icon: Users },
+    { id: 'financial', label: isSo ? 'Dakhli' : 'Finance', icon: BarChart3 },
+    { id: 'orders', label: isSo ? 'Dalabka' : 'Orders', icon: Scissors },
+    { id: 'fabrics', label: isSo ? 'Dharka' : 'Fabrics', icon: Layers },
+    { id: 'customers', label: isSo ? 'Macaamiil' : 'Clients', icon: Users },
     { id: 'debts', label: isSo ? 'Deymaha' : 'Debts', icon: Clock },
-    { id: 'expenses', label: isSo ? 'Kharashaadka' : 'Expenses', icon: Receipt },
-    { id: 'tailors', label: isSo ? 'Harqaanlayaasha' : 'Tailors', icon: TrendingUp },
+    { id: 'expenses', label: isSo ? 'Kharash' : 'Expense', icon: Receipt },
+    { id: 'tailors', label: isSo ? 'Tolaha' : 'Tailors', icon: TrendingUp },
   ];
   const statusLabel = (st) => {
     if (!isSo) return (st || '').replace('_', ' ');
@@ -355,8 +355,8 @@ export default function ReportsPage() {
         )}
       </div>
 
-      {/* Report Category Tabs */}
-      <div className="grid grid-cols-3 sm:inline-flex gap-1 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/70 print:hidden">
+      {/* Report Category Tabs (Single Clean Line) */}
+      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-2xs print:hidden">
         {REPORT_TABS.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -364,14 +364,14 @@ export default function ReportsPage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-xs font-bold cursor-pointer transition-all whitespace-nowrap ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all whitespace-nowrap shrink-0 ${
                 active
                   ? 'bg-[#133C31] text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{tab.label}</span>
+              <span>{tab.label}</span>
             </button>
           );
         })}
