@@ -637,7 +637,7 @@ export default function Layout() {
       )}
 
       {/* Mobile Bottom Navigation Bar */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1.5 py-1.5 flex items-center justify-around shadow-lg no-print">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1 py-1.5 flex items-center justify-around shadow-lg no-print">
         {(isSuperAdmin
           ? [
               { to: '/super-admin', label: isSo ? 'Dukaamada' : 'Platform', icon: ShieldCheck, end: true },
@@ -657,8 +657,10 @@ export default function Layout() {
             : [
                 { to: '/', label: lang === 'so' ? 'Xogta' : 'Home', icon: LayoutDashboard, end: true },
                 { to: '/orders', label: lang === 'so' ? 'Dalabka' : 'Orders', icon: Scissors },
-                { to: '/customers', label: lang === 'so' ? 'Macaamiil' : 'Customers', icon: Users },
+                { to: '/customers', label: lang === 'so' ? 'Macaamiil' : 'Clients', icon: Users },
                 { to: '/fabrics', label: lang === 'so' ? 'Dharka' : 'Fabrics', icon: Layers },
+                { to: '/debts', label: lang === 'so' ? 'Deymaha' : 'Debts', icon: Receipt },
+                { to: '/reports', label: lang === 'so' ? 'Warbixin' : 'Report', icon: BarChart3 },
               ]
         ).map((item) => {
           const Icon = item.icon;
@@ -668,7 +670,7 @@ export default function Layout() {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `relative flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 rounded-xl text-[11px] font-semibold min-w-[54px] transition-colors ${
+                `relative flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-0.5 py-1 rounded-xl text-[10px] font-semibold transition-colors ${
                   isActive ? 'text-indigo-600' : 'text-slate-500 hover:text-slate-800'
                 }`
               }
@@ -676,16 +678,16 @@ export default function Layout() {
               {({ isActive }) => (
                 <>
                   {isActive && (
-                    <span className="absolute -top-1.5 w-6 h-1 rounded-full bg-indigo-600" />
+                    <span className="absolute -top-1.5 w-5 h-1 rounded-full bg-indigo-600" />
                   )}
                   <div
-                    className={`p-1.5 rounded-xl transition-colors ${
+                    className={`p-1 rounded-lg transition-colors ${
                       isActive ? 'bg-indigo-50 text-indigo-600' : ''
                     }`}
                   >
                     <Icon className="w-4 h-4" />
                   </div>
-                  <span className="whitespace-nowrap tracking-tight">{item.label}</span>
+                  <span className="whitespace-nowrap tracking-tight truncate max-w-full">{item.label}</span>
                   {item.badge > 0 && (
                     <span className="absolute top-0.5 right-2 px-1 min-w-[16px] h-4 flex items-center justify-center rounded-full text-[9px] font-bold bg-rose-500 text-white">
                       {item.badge}
@@ -696,18 +698,6 @@ export default function Layout() {
             </NavLink>
           );
         })}
-        {!isSuperAdmin && (
-          <button
-            type="button"
-            onClick={() => setMobileSidebarOpen(true)}
-            className="flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 rounded-xl text-[11px] font-semibold min-w-[54px] text-slate-500 hover:text-slate-800 cursor-pointer"
-          >
-            <div className="p-1.5 rounded-xl">
-              <Menu className="w-4 h-4" />
-            </div>
-            <span className="whitespace-nowrap tracking-tight">{lang === 'so' ? 'Liiska' : 'Menu'}</span>
-          </button>
-        )}
       </nav>
     </div>
   );

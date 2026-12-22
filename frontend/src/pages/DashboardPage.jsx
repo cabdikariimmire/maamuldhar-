@@ -188,7 +188,7 @@ export default function DashboardPage() {
 
   const periodFilterBar = (
     <div className="flex flex-wrap items-center justify-between gap-2.5">
-      <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1.5 rounded-2xl bg-white border border-slate-200/90 shadow-xs w-full sm:w-auto">
+      <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-white border border-slate-200/90 shadow-xs">
         {periodOptions.map((opt) => {
           const active = period === opt.key;
           return (
@@ -196,9 +196,9 @@ export default function DashboardPage() {
               key={opt.key}
               type="button"
               onClick={() => setPeriod(opt.key)}
-              className={`px-2.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-center truncate cursor-pointer ${
+              className={`px-2.5 sm:px-3.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition-all text-center whitespace-nowrap cursor-pointer ${
                 active
-                  ? 'bg-gradient-to-r from-[#133C31] to-[#1E5949] text-white shadow-sm'
+                  ? 'bg-gradient-to-r from-[#133C31] to-[#1E5949] text-white shadow-xs'
                   : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
