@@ -1,4 +1,6 @@
 const Order = require('../models/Order');
+const Tenant = require('../models/Tenant');
+const PlatformBilling = require('../models/PlatformBilling');
 const whatsappService = require('./whatsapp');
 
 let timer = null;
@@ -73,11 +75,46 @@ async function processScheduledReadyNotifications() {
   }
 }
 
-function startDueNotifier() {
-  if (process.env.NODE_ENV === 'test' || timer) return;
-  timer = setInterval(processScheduledReadyNotifications, 60 * 1000);
-  // Also run once 10s after boot in case notifications matured while server restarted
-  setTimeout(processScheduledReadyNotifications, 10 * 1000);
+async function autoSuspendUnpaidOfflineTenants() {
+  try {
+    const unpaidNotified = await PlatformBilling.find({
+      status: 'unpaid',
+      notified: true,
+    })
+      .select('tenant_id')
+      .lean();
+    if (unpaidNotified.length === 0) return;
+
+    const tenantIds = [...new Set(unpaidNotified.map((b) => b.tenant_id))];
+    const offlineCutoff = new Date(Date.now() - 5 * 60 * 1000);
+
+    const res = await Tenant.updateMany(
+      {
+        _id: { $in: tenantIds },
+        status: 'active',
+        $or: [{ last_seen_at: { $lte: offlineCutoff } }, { last_seen_at: { $exists: false } }],
+      },
+      { $set: { status: 'suspended' } }
+    );
+    if (res.modifiedCount > 0) {
+      console.log(`[BillingGuard] Auto-suspended ${res.modifiedCount} unpaid offline shop(s).`);
+    }
+  } catch (err) {
+    console.error('[BillingGuard] Error checking unpaid offline shops:', err.message);
+  }
 }
 
-module.exports = { startDueNotifier, processScheduledReadyNotifications };
+function startDueNotifier() {
+  if (process.env.NODE_ENV === 'test' || timer) return;
+  timer = setInterval(() => {
+    processScheduledReadyNotifications();
+    autoSuspendUnpaidOfflineTenants();
+  }, 60 * 1000);
+  // Also run once 10s after boot in case notifications matured while server restarted
+  setTimeout(() => {
+    processScheduledReadyNotifications();
+    autoSuspendUnpaidOfflineTenants();
+  }, 10 * 1000);
+}
+
+module.exports = { startDueNotifier, processScheduledReadyNotifications, autoSuspendUnpaidOfflineTenants };

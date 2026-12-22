@@ -46,6 +46,7 @@ async function requireTenantContext(req, res, next) {
     req.tenant = tenant;
     req.subscription = null;
     req.isSubscriptionActive = tenant.status === 'active';
+    Tenant.updateOne({ _id: tenant._id }, { $set: { last_seen_at: new Date() } }).catch(() => {});
     next();
   } catch (err) {
     next(err);

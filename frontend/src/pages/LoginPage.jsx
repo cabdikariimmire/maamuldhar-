@@ -17,11 +17,11 @@ import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../api/client';
 
 export default function LoginPage() {
-  const { login, register, lang, toggleLang } = useAuth();
+  const { login, requestRegisterOtp, verifyRegisterOtp, lang, toggleLang } = useAuth();
   const isSo = lang === 'so';
   const navigate = useNavigate();
 
-  // 'login' | 'register' | 'forgot-request' | 'forgot-verify'
+  // 'login' | 'register' | 'register-otp' | 'forgot-request' | 'forgot-verify'
   const [mode, setMode] = useState('login');
 
   // Login states
@@ -29,13 +29,13 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  // Register states
+  // Register states (no email: Shop Name, Full Name, Phone, Password -> WhatsApp OTP)
   const [regShopName, setRegShopName] = useState('');
   const [regName, setRegName] = useState('');
-  const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regPassword, setRegPassword] = useState('');
-  const [regConfirm, setRegConfirm] = useState('');
+  const [regOtp, setRegOtp] = useState('');
+  const [regMaskedPhone, setRegMaskedPhone] = useState('');
   const [showRegPass, setShowRegPass] = useState(false);
 
   // Forgot password OTP states
@@ -77,22 +77,33 @@ export default function LoginPage() {
       );
       return;
     }
-    if (regPassword !== regConfirm) {
-      setError(isSo ? 'Labada fure isma waafaqsana' : 'Passwords do not match');
-      return;
-    }
     setSubmitting(true);
     try {
-      await register({
+      const res = await requestRegisterOtp({
         shop_name: regShopName,
         name: regName,
-        email: regEmail,
         phone: regPhone,
         password: regPassword,
       });
+      setRegMaskedPhone(res.masked_phone || regPhone);
+      setRegOtp('');
+      setMode('register-otp');
+    } catch (err) {
+      setError(err.message || (isSo ? 'Dirista OTP-ga way fashilantay' : 'Failed to send OTP'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerifyRegisterOtp = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSubmitting(true);
+    try {
+      await verifyRegisterOtp(regPhone, regOtp.trim());
       navigate('/');
     } catch (err) {
-      setError(err.message || (isSo ? 'Diiwaangelintu way fashilantay' : 'Registration failed'));
+      setError(err.message || (isSo ? 'OTP-gu waa khalad ama wuu dhacay' : 'Invalid or expired OTP'));
     } finally {
       setSubmitting(false);
     }
@@ -251,12 +262,12 @@ export default function LoginPage() {
               )}
 
               <div className={inputWrap}>
-                <Mail className="w-4 h-4 text-slate-500 shrink-0" />
+                <Phone className="w-4 h-4 text-slate-500 shrink-0" />
                 <input
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder={isSo ? 'Email ama Telefoon' : 'Enter Email or Phone'}
+                  placeholder={isSo ? 'Telefoonka (tusaale 61xxxxxxx)' : 'Phone Number'}
                   className={inputCls}
                 />
               </div>
@@ -354,7 +365,7 @@ export default function LoginPage() {
                 required
                 value={regShopName}
                 onChange={(e) => setRegShopName(e.target.value)}
-                placeholder={isSo ? 'Magaca Dukaanka (Shop Name)' : 'Shop / Tailor Name'}
+                placeholder={isSo ? 'Magaca Dukaanka' : 'Shop Name'}
                 className={inputCls}
               />
             </div>
@@ -365,19 +376,7 @@ export default function LoginPage() {
                 required
                 value={regName}
                 onChange={(e) => setRegName(e.target.value)}
-                placeholder={isSo ? 'Magacaaga Buuxa' : 'Full Name'}
-                className={inputCls}
-              />
-            </div>
-
-            <div className={inputWrap}>
-              <Mail className="w-4 h-4 text-slate-500 shrink-0" />
-              <input
-                required
-                type="email"
-                value={regEmail}
-                onChange={(e) => setRegEmail(e.target.value)}
-                placeholder="email@example.com"
+                placeholder={isSo ? 'Magacaaga' : 'Full Name'}
                 className={inputCls}
               />
             </div>
@@ -388,7 +387,7 @@ export default function LoginPage() {
                 required
                 value={regPhone}
                 onChange={(e) => setRegPhone(e.target.value)}
-                placeholder={isSo ? 'Telefoonka / WhatsApp' : 'Phone / WhatsApp'}
+                placeholder={isSo ? 'Lambarka WhatsApp / Mobile' : 'Mobile / WhatsApp Number'}
                 className={inputCls}
               />
             </div>
@@ -412,24 +411,12 @@ export default function LoginPage() {
               </button>
             </div>
 
-            <div className={inputWrap}>
-              <Lock className="w-4 h-4 text-slate-500 shrink-0" />
-              <input
-                required
-                type={showRegPass ? 'text' : 'password'}
-                value={regConfirm}
-                onChange={(e) => setRegConfirm(e.target.value)}
-                placeholder={isSo ? 'Ku celi Password-ka' : 'Confirm password'}
-                className={inputCls}
-              />
-            </div>
-
             <button
               type="submit"
               disabled={submitting}
               className="w-full py-3 rounded-full bg-[#2F6F5E] hover:bg-[#25594B] text-white text-sm font-bold shadow-md shadow-[#2F6F5E]/25 disabled:opacity-60 cursor-pointer transition-all mt-1"
             >
-              {submitting ? '...' : isSo ? 'Is Diiwaangeli' : 'Sign Up'}
+              {submitting ? '...' : isSo ? 'Dir OTP WhatsApp' : 'Continue (Send OTP)'}
             </button>
 
             <p className="text-center text-xs text-slate-400 pt-1">
@@ -442,6 +429,53 @@ export default function LoginPage() {
                 {isSo ? 'Soo Gal' : 'Log in'}
               </button>
             </p>
+          </form>
+        ) : mode === 'register-otp' ? (
+          /* Step 2: Verify WhatsApp OTP to complete Registration */
+          <form onSubmit={handleVerifyRegisterOtp} className="p-7 space-y-4">
+            <button
+              type="button"
+              onClick={() => switchMode('register')}
+              className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            <div className="text-center">
+              <h2 className="text-xl font-extrabold text-[#1E3B33]">
+                {isSo ? 'Xaqiiji Lambarkaaga' : 'Verify WhatsApp OTP'}
+              </h2>
+              <p className="text-xs text-slate-400 mt-1">
+                {isSo
+                  ? `Koodh 6-lambar ah ayaa loo diray WhatsApp (${regMaskedPhone})`
+                  : `Enter the 6-digit code sent to WhatsApp (${regMaskedPhone})`}
+              </p>
+            </div>
+
+            {error && (
+              <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs text-center">
+                {error}
+              </div>
+            )}
+
+            <div className={inputWrap}>
+              <input
+                required
+                value={regOtp}
+                onChange={(e) => setRegOtp(e.target.value)}
+                placeholder="OTP (6 digits)"
+                maxLength={6}
+                className={`${inputCls} text-center tracking-[0.25em] font-bold`}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-3 rounded-full bg-[#2F6F5E] hover:bg-[#25594B] text-white text-sm font-bold shadow-md disabled:opacity-60 cursor-pointer"
+            >
+              {submitting ? '...' : isSo ? 'Xaqiiji & Soo Gal' : 'Verify & Sign Up'}
+            </button>
           </form>
         ) : mode === 'forgot-request' ? (
           /* Step 1: Request WhatsApp OTP */

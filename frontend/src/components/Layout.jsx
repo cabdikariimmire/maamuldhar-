@@ -48,6 +48,7 @@ export default function Layout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [unresolvedProblems, setUnresolvedProblems] = useState(0);
   const [billingNotices, setBillingNotices] = useState([]);
+  const [billingCountdown, setBillingCountdown] = useState(0); // > 0 shows full-screen 15s takeover
   const [announcements, setAnnouncements] = useState([]);
   const [dismissedAnnIds, setDismissedAnnIds] = useState({});
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -70,6 +71,27 @@ export default function Layout() {
     };
     return map[r] || r?.replace('_', ' ');
   };
+
+  useEffect(() => {
+    if (billingCountdown <= 0) return;
+    const tmr = setTimeout(() => setBillingCountdown((c) => c - 1), 1000);
+    return () => clearTimeout(tmr);
+  }, [billingCountdown]);
+
+  useEffect(() => {
+    if (!isShopOwner || !tenant?._id) return;
+    const hourly = setInterval(() => {
+      if (billingNotices.length > 0) {
+        const key = `billing_fs_${tenant._id}`;
+        const last = Number(localStorage.getItem(key) || 0);
+        if (Date.now() - last >= 3600 * 1000) {
+          localStorage.setItem(key, String(Date.now()));
+          setBillingCountdown(15);
+        }
+      }
+    }, 60 * 1000);
+    return () => clearInterval(hourly);
+  }, [isShopOwner, tenant?._id, billingNotices.length]);
 
   useEffect(() => {
     const onBeforeInstall = (e) => {
@@ -95,7 +117,18 @@ export default function Layout() {
         .catch(() => {});
       if (isShopOwner) {
         apiFetch('/support/billing-notices')
-          .then((res) => setBillingNotices(Array.isArray(res) ? res : []))
+          .then((res) => {
+            const list = Array.isArray(res) ? res : [];
+            setBillingNotices(list);
+            if (list.length > 0 && tenant?._id) {
+              const key = `billing_fs_${tenant._id}`;
+              const last = Number(localStorage.getItem(key) || 0);
+              if (!last || Date.now() - last >= 3600 * 1000) {
+                localStorage.setItem(key, String(Date.now()));
+                setBillingCountdown(15);
+              }
+            }
+          })
           .catch(() => {});
       }
     }
@@ -375,7 +408,7 @@ export default function Layout() {
                     onChange={(e) => setSelectedBranchId(e.target.value)}
                     className="w-full min-w-0 text-xs sm:text-sm font-semibold border-0 bg-transparent text-slate-700 py-0.5 pr-3 sm:pr-6 focus:ring-0 cursor-pointer truncate"
                   >
-                    <option value="">{t('allBranches')}</option>
+                    <option value="">{tenant?.name || t('allBranches')}</option>
                     {branches.map((b) => (
                       <option key={b._id} value={b._id}>
                         {b.name}
@@ -539,6 +572,69 @@ export default function Layout() {
         installPrompt={installPrompt}
         onClearPrompt={() => setInstallPrompt(null)}
       />
+
+      {/* Full-Screen 15-Second Billing Takeover (repeats every 1 hour until paid) */}
+      {isShopOwner && billingCountdown > 0 && billingNotices.length > 0 && (
+        <div className="fixed inset-0 z-[80] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-5 no-print">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center space-y-5 shadow-2xl border border-rose-200">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+              <Bell className="w-8 h-8 animate-bounce" />
+            </div>
+            <div className="space-y-2">
+              <span className="inline-block px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-extrabold">
+                {isSo
+                  ? `Ogeysiis Lacag-Bixin (${billingNotices.map((n) => n.billing_period).join(', ')})`
+                  : `Payment Due (${billingNotices.map((n) => n.billing_period).join(', ')})`}
+              </span>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+                {isSo ? 'Fadlan Bixi Lacagta Bisha' : 'Monthly Fee Payment Required'}
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                {billingNotices[0]?.notify_message ||
+                  (isSo
+                    ? 'Fadlan bixi lacagta bisha si adeegga dukaankaagu uusan u istaagin.'
+                    : 'Please pay your monthly platform fee to keep your shop active.')}
+              </p>
+              {Number(billingNotices[0]?.amount_usd) > 0 && (
+                <p className="text-2xl font-extrabold text-rose-600 pt-1">
+                  ${Number(billingNotices[0].amount_usd).toFixed(2)}
+                </p>
+              )}
+            </div>
+            <div className="p-3 rounded-2xl bg-slate-100 text-xs font-bold text-slate-600">
+              {isSo
+                ? `Shaashaddani waxay iskeed u xirmaysaa ${billingCountdown} ilbiriqsi kadib...`
+                : `Returning to dashboard in ${billingCountdown}s...`}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Auto-Suspended Full Lock Screen (blocks usage until Super Admin reopens) */}
+      {!isSuperAdmin && !isSubscriptionActive && (
+        <div className="fixed inset-0 z-[90] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-5 no-print">
+          <div className="bg-white rounded-3xl max-w-md w-full p-7 text-center space-y-5 shadow-2xl border border-rose-200">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+              <AlertTriangle className="w-8 h-8" />
+            </div>
+            <h2 className="text-xl font-extrabold text-slate-900">
+              {isSo ? 'Nidaamka Dukaanka Waa La Hakiyey' : 'Shop Account Suspended'}
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              {isSo
+                ? 'Akoonka dukaankaaga si toos ah ayaa loo hakiyey maadaama lacagta bisha aan la bixin. Fadlan la xiriir maamulka guud si laguu furo.'
+                : 'Your shop account has been suspended due to unpaid monthly billing. Please contact the administrator to reactivate your account.'}
+            </p>
+            <button
+              type="button"
+              onClick={logout}
+              className="w-full py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold cursor-pointer"
+            >
+              {t('logout')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Mobile Bottom Navigation Bar */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1.5 py-1.5 flex items-center justify-around shadow-lg no-print">

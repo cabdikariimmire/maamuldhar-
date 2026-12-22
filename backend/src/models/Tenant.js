@@ -28,6 +28,7 @@ const tenantSchema = new mongoose.Schema(
       default: 'per_garment',
     },
     currency: { type: String, default: 'USD', immutable: true },
+    last_seen_at: { type: Date, default: Date.now },
     created_by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } }

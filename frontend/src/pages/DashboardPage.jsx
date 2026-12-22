@@ -188,21 +188,24 @@ export default function DashboardPage() {
 
   const periodFilterBar = (
     <div className="flex flex-wrap items-center justify-between gap-2.5">
-      <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 rounded-2xl bg-white border border-slate-200/80 shadow-2xs w-full sm:w-auto">
-        {periodOptions.map((opt) => (
-          <button
-            key={opt.key}
-            type="button"
-            onClick={() => setPeriod(opt.key)}
-            className={`px-2 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-center truncate cursor-pointer ${
-              period === opt.key
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-            }`}
-          >
-            {opt.label}
-          </button>
-        ))}
+      <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1.5 rounded-2xl bg-white border border-slate-200/90 shadow-xs w-full sm:w-auto">
+        {periodOptions.map((opt) => {
+          const active = period === opt.key;
+          return (
+            <button
+              key={opt.key}
+              type="button"
+              onClick={() => setPeriod(opt.key)}
+              className={`px-2.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-center truncate cursor-pointer ${
+                active
+                  ? 'bg-gradient-to-r from-[#133C31] to-[#1E5949] text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
       </div>
 
       {!isTailor && isSubscriptionActive && (

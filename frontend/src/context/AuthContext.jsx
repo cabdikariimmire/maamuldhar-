@@ -85,10 +85,17 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  const register = async (payload) => {
-    const data = await apiFetch('/auth/register', {
+  const requestRegisterOtp = async (payload) => {
+    return apiFetch('/auth/register/request-otp', {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+  };
+
+  const verifyRegisterOtp = async (phone, otp) => {
+    const data = await apiFetch('/auth/register/verify', {
+      method: 'POST',
+      body: JSON.stringify({ phone, otp }),
     });
     localStorage.setItem('token', data.token);
     setUser(data.user);
@@ -125,7 +132,8 @@ export function AuthProvider({ children }) {
         toggleLang,
         t,
         login,
-        register,
+        requestRegisterOtp,
+        verifyRegisterOtp,
         logout,
         refreshMe,
         theme,

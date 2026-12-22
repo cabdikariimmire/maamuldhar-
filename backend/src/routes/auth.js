@@ -124,52 +124,106 @@ router.post('/login', async (req, res, next) => {
   }
 });
 
-// Public Shop Owner Self-Registration
-router.post('/register', async (req, res, next) => {
-  try {
-    const { shop_name, name, email, phone, password } = req.body;
-    const cleanName = (name || '').trim();
-    const cleanEmail = (email || '').trim().toLowerCase();
-    const cleanPhone = (phone || '').trim();
-    const cleanShop = (shop_name || `${cleanName}'s Tailor Shop`).trim();
+const pendingRegistrations = new Map();
 
-    if (!cleanName || !cleanEmail || !password) {
-      return res.status(400).json({ message: 'Full name, email, and password are required' });
+// Step 1: Request WhatsApp OTP for new shop registration (Phone + Password, no email)
+router.post('/register/request-otp', async (req, res, next) => {
+  try {
+    const { shop_name, name, phone, password } = req.body;
+    const cleanShop = (shop_name || '').trim();
+    const cleanName = (name || '').trim();
+    const cleanPhone = (phone || '').trim();
+    const digits = whatsappService.normalizePhoneDigits(cleanPhone);
+
+    if (!cleanShop || !cleanName || !cleanPhone || !password) {
+      return res.status(400).json({ message: 'Shop name, full name, phone, and password are required' });
+    }
+    if (!digits || digits.length < 7) {
+      return res.status(400).json({ message: 'Please enter a valid WhatsApp phone number' });
     }
     if (password.length < 6) {
       return res.status(400).json({ message: 'Password must be at least 6 characters' });
     }
 
-    const existing = await User.findOne({
-      $or: [{ email: cleanEmail }, { username: cleanEmail }],
-    });
-    if (existing) {
-      return res.status(409).json({ message: 'An account with this email already exists' });
+    const existingUser = await findUserByIdentifier(cleanPhone);
+    if (existingUser) {
+      return res.status(409).json({ message: 'An account with this phone number already exists' });
     }
 
+    if (whatsappService.getStatus().status !== 'connected') {
+      return res.status(503).json({
+        message: 'WhatsApp OTP service is currently offline. Please ask the administrator to connect WhatsApp.',
+      });
+    }
+
+    const otpCode = String(crypto.randomInt(100000, 999999));
+    const passwordHash = await User.hashPassword(password);
+
+    pendingRegistrations.set(digits, {
+      shop_name: cleanShop,
+      name: cleanName,
+      phone: cleanPhone,
+      digits,
+      passwordHash,
+      otp: otpCode,
+      expiresAt: Date.now() + 10 * 60 * 1000,
+    });
+
+    await whatsappService.sendMessage(
+      cleanPhone,
+      `MaamulDhar - Xaqiijinta Diiwaangelinta:\nKoodhkaaga OTP waa: *${otpCode}*\nWuxuu dhacayaa 10 daqiiqo gudahood.`
+    );
+
+    const masked =
+      digits.length > 4
+        ? `${'*'.repeat(Math.max(2, digits.length - 4))}${digits.slice(-4)}`
+        : digits;
+
+    res.json({ sent: true, masked_phone: masked });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Step 2: Verify WhatsApp OTP and create Shop + Owner
+router.post('/register/verify', async (req, res, next) => {
+  try {
+    const { phone, otp } = req.body;
+    const digits = whatsappService.normalizePhoneDigits(phone || '');
+    const record = pendingRegistrations.get(digits);
+
+    if (!record || Date.now() > record.expiresAt) {
+      pendingRegistrations.delete(digits);
+      return res.status(400).json({ message: 'OTP expired or not found. Please request a new code.' });
+    }
+    if (record.otp !== String(otp || '').trim()) {
+      return res.status(400).json({ message: 'Invalid OTP code' });
+    }
+
+    pendingRegistrations.delete(digits);
+
     const tenant = await Tenant.create({
-      name: cleanShop,
-      owner_name: cleanName,
-      owner_phone: cleanPhone,
-      email: cleanEmail,
+      name: record.shop_name,
+      owner_name: record.name,
+      owner_phone: record.phone,
       status: 'active',
+      last_seen_at: new Date(),
     });
 
     await Branch.create({
       tenant_id: tenant._id,
       name: 'Main Branch',
-      phone: cleanPhone,
+      phone: record.phone,
       is_main: true,
     });
 
     const userDoc = await User.create({
       tenant_id: tenant._id,
       branch_id: null,
-      name: cleanName,
-      username: cleanEmail,
-      email: cleanEmail,
-      phone: cleanPhone,
-      password_hash: await User.hashPassword(password),
+      name: record.name,
+      username: record.digits,
+      phone: record.phone,
+      password_hash: record.passwordHash,
       role: 'shop_owner',
       is_active: true,
     });
