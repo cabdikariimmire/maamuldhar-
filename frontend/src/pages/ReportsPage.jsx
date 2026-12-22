@@ -265,29 +265,46 @@ export default function ReportsPage() {
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
-        <div>
-          <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">{t('navReports')}</h2>
-          <p className="text-sm text-slate-500">
-            {from || to ? `${from || '…'} → ${to || (isSo ? 'maanta' : 'today')}` : (isSo ? 'Waqti kasta oo dhan' : 'Across all time')}
-          </p>
+      <div className="space-y-3 print:hidden">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">{t('navReports')}</h2>
+            <p className="text-xs sm:text-sm text-slate-500">
+              {from || to ? `${from || '…'} → ${to || (isSo ? 'maanta' : 'today')}` : (isSo ? 'Waqti kasta oo dhan' : 'Across all time')}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              onClick={exportCsv}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" /> CSV
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" /> {isSo ? 'Daabac' : 'Print'}
+            </button>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="relative w-full sm:w-56">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={isSo ? 'Ka raadi warbixinta…' : 'Search in reports…'}
-              className="pl-9 pr-3 py-1.5 border text-xs w-48"
+              className="pl-9 pr-3 py-1.5 border rounded-xl text-xs w-full bg-white"
             />
           </div>
-          <div className="flex rounded-xl bg-slate-100 p-1">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 w-full sm:w-auto">
             {PRESETS.map((p) => (
               <button
                 key={p.id}
                 onClick={() => choose(p.id)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                className={`px-2.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer ${
                   preset === p.id
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-500 hover:text-slate-800'
@@ -297,46 +314,34 @@ export default function ReportsPage() {
               </button>
             ))}
           </div>
-          {preset === 'custom' && (
-            <div className="flex items-center gap-1.5">
-              <input
-                type="date"
-                value={from}
-                onChange={(e) => {
-                  setFrom(e.target.value);
-                  load(e.target.value, to);
-                }}
-                className="px-2.5 py-1.5 border text-xs"
-              />
-              <span className="text-slate-400">→</span>
-              <input
-                type="date"
-                value={to}
-                onChange={(e) => {
-                  setTo(e.target.value);
-                  load(from, e.target.value);
-                }}
-                className="px-2.5 py-1.5 border text-xs"
-              />
-            </div>
-          )}
-          <button
-            onClick={exportCsv}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" /> CSV
-          </button>
-          <button
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" /> {isSo ? 'Daabac' : 'Print'}
-          </button>
         </div>
+        {preset === 'custom' && (
+          <div className="flex items-center gap-1.5">
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => {
+                setFrom(e.target.value);
+                load(e.target.value, to);
+              }}
+              className="px-2.5 py-1.5 border rounded-xl text-xs bg-white"
+            />
+            <span className="text-slate-400">→</span>
+            <input
+              type="date"
+              value={to}
+              onChange={(e) => {
+                setTo(e.target.value);
+                load(from, e.target.value);
+              }}
+              className="px-2.5 py-1.5 border rounded-xl text-xs bg-white"
+            />
+          </div>
+        )}
       </div>
 
       {/* All Menus / Report Category Tabs */}
-      <div className="flex overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5 sm:gap-2 bg-white p-1.5 sm:p-2 rounded-2xl border border-slate-200/80 shadow-sm print:hidden">
+      <div className="flex flex-wrap gap-1.5 sm:gap-2 bg-white p-1.5 sm:p-2 rounded-2xl border border-slate-200/80 shadow-sm print:hidden">
         {REPORT_TABS.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -344,13 +349,13 @@ export default function ReportsPage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold cursor-pointer transition-all whitespace-nowrap ${
                 active
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
-              <Icon className="w-4 h-4" />
+              <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               {tab.label}
             </button>
           );

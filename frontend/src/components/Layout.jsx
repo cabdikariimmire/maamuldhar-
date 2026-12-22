@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
@@ -46,6 +46,7 @@ export default function Layout() {
   } = useAuth();
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [unresolvedProblems, setUnresolvedProblems] = useState(0);
   const [billingNotices, setBillingNotices] = useState([]);
   const [billingCountdown, setBillingCountdown] = useState(0); // > 0 shows full-screen 15s takeover
@@ -427,7 +428,7 @@ export default function Layout() {
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
             {installPrompt && (
               <button
                 type="button"
@@ -436,11 +437,11 @@ export default function Layout() {
                   await installPrompt.userChoice;
                   setInstallPrompt(null);
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] sm:text-[11px] font-extrabold shadow-xs cursor-pointer"
                 title={isSo ? 'Ku rakib App-ka' : 'Install App'}
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>{isSo ? 'Install' : 'Install'}</span>
+                <Download className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                <span>Install</span>
               </button>
             )}
             {!isSuperAdmin && <DueTodayAutomation />}
@@ -449,9 +450,9 @@ export default function Layout() {
             </span>
             <button
               onClick={toggleLang}
-              className="flex items-center gap-1.5 px-2 sm:px-3.5 py-1.5 rounded-full border border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50 text-xs font-bold text-slate-700 cursor-pointer"
+              className="flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full border border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50 text-[11px] sm:text-xs font-bold text-slate-700 cursor-pointer"
             >
-              <Globe className="w-3.5 h-3.5 text-indigo-600" />
+              <Globe className="hidden sm:block w-3.5 h-3.5 text-indigo-600" />
               <span className={lang === 'en' ? 'text-indigo-700' : 'text-slate-400'}>EN</span>
               <span className="text-slate-300">|</span>
               <span className={lang === 'so' ? 'text-indigo-700' : 'text-slate-400'}>SO</span>
@@ -459,23 +460,60 @@ export default function Layout() {
 
             <div className="hidden sm:block h-6 w-px bg-slate-200 mx-0.5" />
 
-            <div className="flex items-center gap-2 pl-0.5">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center font-bold text-xs text-white shrink-0 shadow-xs">
-                {initials}
-              </div>
-              <div className="hidden md:block leading-tight">
-                <p className="text-xs font-bold text-slate-800 max-w-[120px] truncate">{user?.name}</p>
-                <p className="text-[10px] text-slate-500 capitalize">
-                  {roleLabel(user?.role)}
-                </p>
-              </div>
+            <div className="relative">
               <button
-                onClick={logout}
-                title={t('logout')}
-                className="hidden sm:flex w-8 h-8 rounded-lg items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                type="button"
+                onClick={() => setUserMenuOpen((o) => !o)}
+                className="flex items-center gap-1.5 pl-0.5 pr-1 py-0.5 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
+                title={user?.name}
               >
-                <LogOut className="w-4 h-4" />
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#133C31] to-[#1E5949] flex items-center justify-center font-bold text-xs text-white shrink-0 shadow-xs">
+                  {initials}
+                </div>
+                <div className="hidden md:block leading-tight text-left">
+                  <p className="text-xs font-bold text-slate-800 max-w-[120px] truncate">{user?.name}</p>
+                  <p className="text-[10px] text-slate-500 capitalize">
+                    {roleLabel(user?.role)}
+                  </p>
+                </div>
+                <ChevronDown className="hidden sm:block w-3.5 h-3.5 text-slate-400" />
               </button>
+
+              {userMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setUserMenuOpen(false)}
+                  />
+                  <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-slate-200 shadow-xl py-2 z-50">
+                    <div className="px-4 py-2.5 border-b border-slate-100">
+                      <p className="text-xs font-extrabold text-slate-900 truncate">{user?.name}</p>
+                      <p className="text-[11px] text-slate-500 truncate">{roleLabel(user?.role)}</p>
+                    </div>
+                    {!isSuperAdmin && !isTailor && (
+                      <Link
+                        to="/settings"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <Settings className="w-4 h-4 text-slate-500" />
+                        <span>{t('navSettings')}</span>
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        logout();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span>{t('logout')}</span>
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </header>

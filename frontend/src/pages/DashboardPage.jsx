@@ -268,9 +268,7 @@ export default function DashboardPage() {
     ];
 
     return (
-      <div className="space-y-6">
-        {periodFilterBar}
-
+      <div className="space-y-5 sm:space-y-6">
         {/* Tailor Hero */}
         <div
           className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-7 text-white"
@@ -308,6 +306,8 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {periodFilterBar}
 
         {/* Tailor Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
@@ -505,9 +505,7 @@ export default function DashboardPage() {
   const tailStroke = (tailPct / 100) * circumference;
 
   return (
-    <div className="space-y-5 sm:space-y-6 rise-in">
-      {periodFilterBar}
-
+    <div className="space-y-4 sm:space-y-6 rise-in">
       {/* Luxury Dark Atelier Hero */}
       <div className="relative overflow-hidden rounded-3xl p-5 sm:p-7 text-white bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 shadow-lg">
         <div className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full bg-amber-400/15 blur-3xl" />
@@ -540,6 +538,8 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {periodFilterBar}
 
       {/* 1. CLEAN LUXURY KPI CARDS */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
