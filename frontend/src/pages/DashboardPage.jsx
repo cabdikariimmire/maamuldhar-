@@ -187,8 +187,8 @@ export default function DashboardPage() {
   }[period];
 
   const periodFilterBar = (
-    <div className="flex flex-wrap items-center justify-between gap-2.5">
-      <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-white border border-slate-200/90 shadow-xs">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
         {periodOptions.map((opt) => {
           const active = period === opt.key;
           return (
@@ -198,7 +198,7 @@ export default function DashboardPage() {
               onClick={() => setPeriod(opt.key)}
               className={`px-2.5 sm:px-3.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition-all text-center whitespace-nowrap cursor-pointer ${
                 active
-                  ? 'bg-gradient-to-r from-[#133C31] to-[#1E5949] text-white shadow-xs'
+                  ? 'bg-[#133C31] text-white shadow-xs'
                   : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
@@ -209,15 +209,13 @@ export default function DashboardPage() {
       </div>
 
       {!isTailor && isSubscriptionActive && (
-        <div className="hidden sm:flex items-center gap-2">
-          <Link
-            to="/orders"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow-xs transition-all"
-          >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            {t('newOrder')}
-          </Link>
-        </div>
+        <Link
+          to="/orders"
+          className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] sm:text-xs font-extrabold shadow-xs transition-all"
+        >
+          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+          <span>{t('newOrder')}</span>
+        </Link>
       )}
     </div>
   );
@@ -505,34 +503,45 @@ export default function DashboardPage() {
   const tailStroke = (tailPct / 100) * circumference;
 
   return (
-    <div className="space-y-4 sm:space-y-6 rise-in">
-      {/* Luxury Dark Atelier Hero */}
-      <div className="relative overflow-hidden rounded-3xl p-5 sm:p-7 text-white bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 shadow-lg">
-        <div className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full bg-amber-400/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-emerald-400/10 blur-3xl" />
+    <div className="space-y-4 sm:space-y-5 rise-in">
+      {/* Compact Emerald Atelier Hero */}
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white bg-gradient-to-br from-[#0F2F26] via-[#133C31] to-[#0A201A] shadow-md">
+        <div className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-amber-400/15 blur-3xl" />
 
-        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
+        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-6">
           <div>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-amber-300 tracking-wide">
               <Scissors className="w-3 h-3" />
               {tenant?.name}
             </span>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h2 className="mt-1.5 text-xl sm:text-2xl font-extrabold tracking-tight">
               {greeting}, {user?.name?.split(' ')[0]} 👋
             </h2>
-            <p className="mt-1 text-xs sm:text-sm text-slate-300">
+            <p className="mt-0.5 text-xs text-emerald-100/75">
               {shopSubtitle}
             </p>
           </div>
 
-          <div className="flex items-center justify-between sm:justify-start gap-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-4 py-3.5 sm:px-5 sm:py-4">
-            <div className="w-11 h-11 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 shadow-sm">
-              <Wallet className="w-5 h-5" />
+          <div className="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-2.5 sm:px-5 sm:py-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
+                <Wallet className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] sm:text-[11px] font-medium text-emerald-100/80 truncate">{paymentsPeriodLabel}</p>
+                <p className="text-sm sm:text-lg font-extrabold tracking-tight text-white tabular-nums truncate">
+                  {formatUSD(data.payments_received_period_usd ?? data.payments_received_today_usd)}
+                </p>
+              </div>
             </div>
-            <div>
-              <p className="text-[11px] font-semibold text-slate-300">{paymentsPeriodLabel}</p>
-              <p className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-                {formatUSD(data.payments_received_period_usd ?? data.payments_received_today_usd)}
+            <div className="sm:border-l sm:border-white/15 sm:pl-4 min-w-0">
+              <p className="text-[10px] sm:text-[11px] font-medium text-emerald-100/80 truncate">
+                {isSo ? 'Faa’iidada Saafiga' : 'Net Profit'}
+              </p>
+              <p className={`text-sm sm:text-lg font-extrabold tracking-tight tabular-nums truncate ${
+                (financial.net_business_profit_usd || 0) < 0 ? 'text-rose-300' : 'text-emerald-300'
+              }`}>
+                {formatUSD(financial.net_business_profit_usd || 0)}
               </p>
             </div>
           </div>
@@ -541,8 +550,8 @@ export default function DashboardPage() {
 
       {periodFilterBar}
 
-      {/* 1. CLEAN LUXURY KPI CARDS */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {/* 1. CLEAN KPI CARDS */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {cards.map((c, i) => {
           const Icon = c.icon;
           return (
@@ -550,19 +559,19 @@ export default function DashboardPage() {
               key={c.label}
               to={c.to}
               style={{ animationDelay: `${i * 40}ms` }}
-              className="group rise-in bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-amber-300 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between"
+              className="group rise-in bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 hover:border-[#133C31]/40 shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl ${c.badgeBg} flex items-center justify-center shrink-0`}>
+                <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl ${c.badgeBg} flex items-center justify-center shrink-0`}>
                   <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
-                <ArrowUpRight className="w-4 h-4 text-slate-300 group-hover:text-amber-500 transition-colors" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-[#133C31] transition-colors" />
               </div>
-              <div className="mt-3 sm:mt-4">
-                <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400 truncate">
+              <div className="mt-2.5 sm:mt-3">
+                <p className="text-[11px] sm:text-xs font-semibold text-slate-500 truncate">
                   {c.label}
                 </p>
-                <p className="mt-0.5 text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight truncate">
+                <p className="mt-0.5 text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight tabular-nums truncate">
                   {c.value}
                 </p>
               </div>
