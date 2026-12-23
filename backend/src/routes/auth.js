@@ -169,7 +169,7 @@ router.post('/register/request-otp', async (req, res, next) => {
       expiresAt: Date.now() + 10 * 60 * 1000,
     });
 
-    await whatsappService.sendMessage(
+    await whatsappService.sendTextMessage(
       cleanPhone,
       `MaamulDhar - Xaqiijinta Diiwaangelinta:\nKoodhkaaga OTP waa: *${otpCode}*\nWuxuu dhacayaa 10 daqiiqo gudahood.`
     );
